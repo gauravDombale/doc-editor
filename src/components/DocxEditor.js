@@ -47,6 +47,78 @@ export default function DocxEditor() {
     URL.revokeObjectURL(url);
   }
 
+  async function handleSavePdf() {
+    if (!editorRef.current) {
+      alert('Editor not ready');
+      return;
+    }
+
+    try {
+      const editableEl = editorRef.current.ui.getEditableElement();
+      if (!editableEl) {
+        alert('No editor content to export');
+        return;
+      }
+
+      // Clone editable content to avoid issues with caret/selection and toolbar
+      const clone = editableEl.cloneNode(true);
+      // Ensure clone is not contenteditable and style it for PDF
+      clone.removeAttribute('contenteditable');
+      clone.style.background = '#ffffff';
+      clone.style.color = '#000';
+      clone.style.padding = '20px';
+      clone.style.boxSizing = 'border-box';
+      clone.style.maxWidth = '800px';
+
+      const wrapper = document.createElement('div');
+      wrapper.style.width = '800px';
+      wrapper.style.margin = '0 auto';
+      // Insert a style block to force black text and white background for PDF
+      const pdfStyle = document.createElement('style');
+      pdfStyle.type = 'text/css';
+      pdfStyle.appendChild(document.createTextNode(`
+        /* Force readable PDF colors */
+        .pdf-export * {
+          color: #000 !important;
+          background: transparent !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+        .pdf-export {
+          background: #fff !important;
+          color: #000 !important;
+        }
+        .pdf-export a { color: #000 !important; }
+        .pdf-export img { max-width: 100% !important; height: auto !important; }
+      `));
+
+      wrapper.className = 'pdf-export-wrapper';
+      clone.classList.add('pdf-export');
+      wrapper.appendChild(pdfStyle);
+      wrapper.appendChild(clone);
+      document.body.appendChild(wrapper);
+
+      // Dynamically import html2pdf so it's only loaded in the browser
+      const html2pdfModule = await import('html2pdf.js');
+      const html2pdf = html2pdfModule.default || html2pdfModule;
+
+      await html2pdf()
+        .from(wrapper)
+        .set({
+          margin: 10,
+          filename: 'document.pdf',
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          html2canvas: { scale: 2, useCORS: true },
+        })
+        .save();
+
+      wrapper.remove();
+    } catch (err) {
+      console.error('PDF export error', err);
+      alert('Failed to create PDF: ' + (err && err.message ? err.message : String(err)));
+    }
+  }
+
   return (
     <div className="space-y-4 max-w-5xl mx-auto">
       <div className="flex items-center justify-between">
@@ -191,6 +263,12 @@ export default function DocxEditor() {
           className="px-5 py-3 bg-blue-600 text-white rounded shadow-lg"
         >
           Save as HTML
+        </button>
+        <button
+          onClick={handleSavePdf}
+          className="px-5 py-3 bg-indigo-600 text-white rounded shadow-lg"
+        >
+          Save as PDF
         </button>
         <a
           className="px-5 py-3 bg-white/5 text-white rounded border border-zinc-700"
