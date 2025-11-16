@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #1f2937; /* grey-ish background (Tailwind gray-800) */
+  --foreground: #f8fafc; /* near-white foreground for readability */
 }
 
 @theme inline {
@@ -14,8 +14,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #0f1724; /* slightly darker grey for dark mode */
+    --foreground: #f8fafc;
   }
 }
 
@@ -88,4 +88,66 @@ body {
 .ck-content,
 .ck-editor__editable_inline {
   color: var(--foreground) !important;
+}
+
+/* Strong dark theme overrides for CKEditor variables so dropdowns and menus
+   are readable on a dark page. These override the Lark theme variables. */
+.ck-editor,
+.editor-shell .ck-editor,
+.editor-shell {
+  --ck-color-base-background: #0a0a0a !important;
+  --ck-color-base-foreground: #ededed !important;
+  --ck-color-base-text: #e8e8e8 !important;
+  --ck-color-base-border: #2b2b2b !important;
+  --ck-color-toolbar-background: #0b0b0b !important;
+  --ck-color-toolbar-border: #222 !important;
+  --ck-color-dropdown-panel-background: #0c0c0c !important;
+  --ck-color-dropdown-panel-border: #222 !important;
+  --ck-color-button-on-color: #ffffff !important;
+  --ck-color-input-background: #0b0b0b !important;
+  --ck-color-input-text: #eaeaea !important;
+  --ck-color-panel-background: #0b0b0b !important;
+  --ck-color-list-background: #0b0b0b !important;
+}
+
+/* Make dropdown panels stand out and appear above other elements */
+.ck-balloon-panel,
+.ck-panel,
+.ck-dropdown__panel,
+.ck-list-dropdown .ck-list__items {
+  background: var(--ck-color-dropdown-panel-background) !important;
+  border: 1px solid var(--ck-color-dropdown-panel-border) !important;
+  color: var(--ck-color-input-text) !important;
+  z-index: 99999 !important;
+}
+
+/* Dropdown menu items readability */
+.ck-list__item,
+.ck-list__item .ck-button,
+.ck-list__item .ck-button * {
+  color: var(--ck-color-input-text) !important;
+}
+
+/* Ensure the table dropdown toggle and icons inherit the visible color */
+.ck-toolbar .ck-icon,
+.ck-toolbar svg,
+.our-ck-toolbar .ck-icon,
+.our-ck-toolbar svg {
+  color: var(--ck-color-input-text) !important;
+  fill: currentColor !important;
+  stroke: currentColor !important;
+}
+
+/* Make dropdown toggle controls visible (e.g., header column switch) */
+.ck-dropdown__panel .ck-switch,
+.ck-toggle-button,
+.ck-switch {
+  background: #1a1a1a !important;
+  color: var(--ck-color-input-text) !important;
+}
+
+/* Slightly increase panel padding for readability */
+.ck-dropdown__panel .ck-list__items,
+.ck-panel .ck-panel__content {
+  padding: 8px !important;
 }

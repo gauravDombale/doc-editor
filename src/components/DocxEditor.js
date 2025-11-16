@@ -5,12 +5,16 @@ import { CKEditor } from '@ckeditor/ckeditor5-react';
 import DecoupledEditor from '@ckeditor/ckeditor5-build-decoupled-document';
 import mammoth from 'mammoth/mammoth.browser';
 
-// CKEditor CSS import removed to avoid bundled path issues in some builds.
-// If you want editor theme styles, add the appropriate CSS from the build or CDN.
+// Import CKEditor Lark theme CSS (client-only). This provides toolbar icons,
+// dropdown styling and editor content CSS. These files live in the
+// `@ckeditor/ckeditor5-theme-lark` package.
+import '@ckeditor/ckeditor5-theme-lark/dist/index.css';
+import '@ckeditor/ckeditor5-theme-lark/dist/index-editor.css';
 
 export default function DocxEditor() {
   const [editorData, setEditorData] = useState('<p>Upload a .docx to edit</p>');
   const toolbarContainerRef = useRef(null);
+  const editorRef = useRef(null);
 
   async function handleFileChange(event) {
     const file = event.target.files?.[0];
@@ -77,9 +81,98 @@ export default function DocxEditor() {
 
                 // Append toolbar into our container if it's not already there
                 if (toolbarContainerRef.current && toolbarEl.parentElement !== toolbarContainerRef.current) {
-                  // If toolbar already has a parent, remove it before appending
                   if (toolbarEl.parentElement) toolbarEl.parentElement.removeChild(toolbarEl);
                   toolbarContainerRef.current.appendChild(toolbarEl);
+                }
+
+                // Save editor instance for later use (paste/upload handlers)
+                editorRef.current = editor;
+
+                // Register a simple base64 upload adapter so the image button/tool works
+                try {
+                  const fileRepo = editor.plugins.get('FileRepository');
+                  fileRepo.createUploadAdapter = (loader) => {
+                    return {
+                      upload() {
+                        return loader.file.then(file => new Promise((resolve, reject) => {
+                          const reader = new FileReader();
+                          reader.onload = () => resolve({ default: reader.result });
+                          reader.onerror = (err) => reject(err);
+                          reader.readAsDataURL(file);
+                        }));
+                      },
+                      abort() {
+                        // no-op
+                      }
+                    };
+                  };
+                } catch (e) {
+                  // FileRepository plugin may not be available — ignore
+                }
+
+                // Attach paste & drop handlers to the editable DOM element to support
+                // pasting images from clipboard and dropping files into the editor.
+                try {
+                  const editableEl = editor.ui.getEditableElement();
+
+                  const handleFiles = async (files) => {
+                    for (const file of Array.from(files)) {
+                      if (!file.type.startsWith('image/')) continue;
+                      const dataUrl = await new Promise((res, rej) => {
+                        const r = new FileReader();
+                        r.onload = () => res(r.result);
+                        r.onerror = rej;
+                        r.readAsDataURL(file);
+                      });
+
+                      editor.model.change(writer => {
+                        const imageType = editor.model.schema.isRegistered('imageBlock') ? 'imageBlock' : 'image';
+                        const imageElement = writer.createElement(imageType, { src: dataUrl });
+                        editor.model.insertContent(imageElement, editor.model.document.selection);
+                      });
+                    }
+                  };
+
+                  const onPaste = (evt) => {
+                    const clipboard = evt.clipboardData;
+                    if (!clipboard) return;
+                    const files = [];
+                    for (const item of clipboard.items) {
+                      if (item.kind === 'file') {
+                        const f = item.getAsFile();
+                        if (f) files.push(f);
+                      }
+                    }
+                    if (files.length) {
+                      evt.preventDefault();
+                      handleFiles(files);
+                    }
+                  };
+
+                  const onDrop = (evt) => {
+                    const dt = evt.dataTransfer;
+                    if (!dt) return;
+                    const files = Array.from(dt.files || []).filter(f => f.type && f.type.startsWith('image/'));
+                    if (files.length) {
+                      evt.preventDefault();
+                      handleFiles(files);
+                    }
+                  };
+
+                  editableEl.addEventListener('paste', onPaste);
+                  editableEl.addEventListener('drop', onDrop);
+
+                  // cleanup when editor is destroyed
+                  if (editor.ui && editor.ui.getEditableElement) {
+                    const origDestroy = editor.destroy;
+                    editor.destroy = function() {
+                      try { editableEl.removeEventListener('paste', onPaste); } catch (e) {}
+                      try { editableEl.removeEventListener('drop', onDrop); } catch (e) {}
+                      return origDestroy.apply(this, arguments);
+                    };
+                  }
+                } catch (e) {
+                  // ignore DOM binding errors
                 }
               } catch (e) {
                 console.warn('Toolbar attach failed', e);
