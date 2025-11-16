@@ -24,3 +24,68 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* CKEditor dark theme tweaks and layout */
+.editor-shell .ck-editor__editable_inline,
+.editor-shell .ck-content {
+  background: transparent !important;
+  color: var(--foreground) !important;
+  min-height: 420px;
+  padding: 1rem;
+}
+
+.editor-shell .ck-toolbar {
+  background: #0f0f0f;
+  border: 1px solid #222;
+  border-radius: 6px;
+}
+
+.editor-shell .ck-toolbar .ck-button {
+  color: var(--foreground);
+}
+
+.ck-editor__editable_inline img {
+  max-width: 100%;
+  height: auto;
+}
+
+.ck-editor__editable_inline a {
+  color: #9ecbff;
+}
+
+/* Stronger CKEditor dark theme styles and icon color fixes */
+.ck-toolbar, .our-ck-toolbar {
+  background: linear-gradient(#0b0b0b, #0f0f0f) !important;
+  border: 1px solid #222 !important;
+  color: var(--foreground) !important;
+}
+
+.ck-toolbar .ck-button,
+.ck-toolbar .ck-dropdown__button,
+.our-ck-toolbar .ck-button,
+.our-ck-toolbar .ck-dropdown__button {
+  color: var(--foreground) !important;
+}
+
+/* Ensure SVG icons use the foreground color */
+.ck-toolbar svg,
+.ck-toolbar .ck-icon,
+.our-ck-toolbar svg,
+.our-ck-toolbar .ck-icon {
+  fill: currentColor !important;
+  stroke: currentColor !important;
+}
+
+/* Make toolbar items more visible on dark background */
+.ck-toolbar .ck-button:hover,
+.ck-toolbar .ck-button:focus,
+.our-ck-toolbar .ck-button:hover,
+.our-ck-toolbar .ck-button:focus {
+  background: rgba(255,255,255,0.04) !important;
+}
+
+/* Ensure editor content links and text are visible */
+.ck-content,
+.ck-editor__editable_inline {
+  color: var(--foreground) !important;
+}
